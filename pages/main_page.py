@@ -1,7 +1,6 @@
 from selenium.webdriver.common.by import By
 from .base_page import BasePage
 from selenium.webdriver import ActionChains
-from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
@@ -13,17 +12,6 @@ class MainPage(BasePage):
     
     # Локаторы для проверки конструктора
     ASSEMBLE_BURGER_TITLE = (By.XPATH, "//h1[text()='Соберите бургер']")
-    
-    # Локаторы разделов конструктора
-    BUNS_SECTION = (By.XPATH, "//span[text()='Булки']/parent::div")
-    SAUCES_SECTION = (By.XPATH, "//span[text()='Соусы']/parent::div")
-    FILLINGS_SECTION = (By.XPATH, "//span[text()='Начинки']/parent::div")
-    
-    # Локаторы активных разделов
-    ACTIVE_SECTION = (By.CSS_SELECTOR, "div.tab_tab_type_current__2BEPc")
-    ACTIVE_BUNS = (By.XPATH, "//div[contains(@class, 'tab_tab_type_current')]//span[text()='Булки']")
-    ACTIVE_SAUCES = (By.XPATH, "//div[contains(@class, 'tab_tab_type_current')]//span[text()='Соусы']")
-    ACTIVE_FILLINGS = (By.XPATH, "//div[contains(@class, 'tab_tab_type_current')]//span[text()='Начинки']")
     
     # Локатор кнопки "Лента Заказов"
     ORDER_FEED_BUTTON = (By.XPATH, "//p[text()='Лента Заказов']/parent::a")
@@ -66,30 +54,6 @@ class MainPage(BasePage):
         """Проверка наличия кнопки 'Лента Заказов' на странице"""
         return self.is_element_present(self.ORDER_FEED_BUTTON)
     
-    def click_buns_section(self):
-        """Клик по разделу 'Булки'"""
-        self.click_element(self.BUNS_SECTION)
-    
-    def click_sauces_section(self):
-        """Клик по разделу 'Соусы'"""
-        self.click_element(self.SAUCES_SECTION)
-    
-    def click_fillings_section(self):
-        """Клик по разделу 'Начинки'"""
-        self.click_element(self.FILLINGS_SECTION)
-    
-    def is_buns_section_active(self):
-        """Проверка, что активны Булки"""
-        return self.is_element_present(self.ACTIVE_BUNS)
-    
-    def is_sauces_section_active(self):
-        """Проверка, что активны Соусы"""
-        return self.is_element_present(self.ACTIVE_SAUCES)
-    
-    def is_fillings_section_active(self):
-        """Проверка, что активны Начинки"""
-        return self.is_element_present(self.ACTIVE_FILLINGS)
-    
     def click_ingredient(self):
         """Клик по первому ингредиенту"""
         self.click_element(self.INGREDIENT_ITEM)
@@ -120,8 +84,12 @@ class MainPage(BasePage):
 
     def get_ingredient_counter(self, ingredient_element):
         """Получить значение счетчика у ингредиента"""
-        initial_counter = self.driver.find_element(By.CLASS_NAME, "counter_counter__num__3nue1")
-        initial_value = int(initial_counter.text)
+        wait = WebDriverWait(self.driver, 10)
+        
+        counter_element = wait.until(
+            EC.presence_of_element_located((By.CLASS_NAME, "counter_counter__num__3nue1"))
+        )
+        initial_value = int(counter_element.text)
         return initial_value
 
     def drag_and_drop_ingredient_to_constructor(self):
@@ -131,14 +99,35 @@ class MainPage(BasePage):
         
         # Находим область конструктора бургера
         constructor = self.driver.find_element(By.XPATH, "//div[contains(@class, 'BurgerConstructor')]")
-        
-        # Выполняем drag and drop
-        action_chains = ActionChains(self.driver)
-        action_chains.click_and_hold(ingredient)\
-                   .move_to_element(constructor)\
-                   .release(constructor)\
-                   .perform()
-    
+        # JavaScript для эмуляции событий drag and drop        
+        js_script = """
+            function createEvent(type) {
+                var event = document.createEvent('CustomEvent');
+                event.initCustomEvent(type, true, true, null);
+                event.dataTransfer = {
+                    data: {},
+                    setData: function(key, value) {
+                        this.data[key] = value;
+                    },
+                    getData: function(key) {
+                        return this.data[key];
+                    }
+                };
+                return event;
+            }
+            
+            var source = arguments[0];
+            var target = arguments[1];
+            
+            source.dispatchEvent(createEvent('dragstart'));
+            target.dispatchEvent(createEvent('dragenter'));
+            target.dispatchEvent(createEvent('dragover'));
+            target.dispatchEvent(createEvent('drop'));
+            source.dispatchEvent(createEvent('dragend'));
+            """
+            
+        self.driver.execute_script(js_script, ingredient, constructor)
+
     def get_first_ingredient_with_counter(self):
         """Получить первый ингредиент и его счетчик"""
         ingredient = self.find_element(self.FIRST_INGREDIENT)

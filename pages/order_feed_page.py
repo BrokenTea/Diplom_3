@@ -11,8 +11,6 @@ class OrderFeedPage(BasePage):
     # Локаторы
     ORDER_FEED_TITLE = (By.XPATH, "//h1[contains(text(), 'Лента заказов')]")
     ORDER_NUMBER = (By.XPATH, "//p[contains(@class, 'OrderFeed_number')]")
-    DONE_ORDERS_SECTION = (By.XPATH, "//div[contains(@class, 'OrderFeed_done')]")
-    PENDING_ORDERS_SECTION = (By.XPATH, "//div[contains(@class, 'OrderFeed_pending')]")
     TOTAL_ORDERS_COUNT = (By.XPATH, "//p[contains(text(), 'Выполнено за все время:')]/following-sibling::p")
     TODAY_ORDERS_COUNT = (By.XPATH, "//p[contains(text(), 'Выполнено за сегодня:')]/following-sibling::p")
     ORDER_IN_PROGRESS_LOCATOR = (By.CSS_SELECTOR, 
